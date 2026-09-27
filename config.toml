@@ -24,6 +24,7 @@ min_edge = 0.05                 # prob usada − (preço + taxa) mínima
 min_edge_rel = 0.15             # retorno esperado mínimo: prob usada / (preço + taxa) − 1
 min_hours = 0.25                # não abro nada que resolve em menos de 15 min (salvo resultado já definido)
 max_days = 14                   # prazo máximo até a resolução: quero estatística rápida
+max_days_macro = 45             # macro (Copom, IPCA, PIB…) tem data marcada e é o que eu posso operar de verdade: aceito mais prazo
 max_spread = 0.10               # spread máximo do mercado que eu compro
 min_volume_24h = 20.0           # liquidez mínima (contratos negociados em 24 h) para o radar considerar
 
@@ -79,7 +80,9 @@ use_odds_api = true             # só vale com ODDS_API_KEY no .env
 [scanners.weather]
 enabled = true
 max_days_ahead = 2              # hoje, amanhã e depois
-min_edge_vs_ref = 0.08          # o mercado de clima é afiado: só sinal com discordância grande
+min_edge_vs_ref = 0.10          # o mercado de clima é afiado: só sinal com discordância grande
+same_day_min_edge = 0.15        # no próprio dia o mercado vê o dado de 1 min da estação e eu só o METAR horário
+max_disagreement = 0.35         # modelo x meio do spread acima disso = quase sempre erro meu (fica para o agente conferir)
 sd_f = [1.8, 2.6, 3.2]          # erro típico (°F) da máxima por antecedência (0, 1, 2 dias)
 nowcast = true                  # no próprio dia, uso o observado (METAR) para cortar buckets
 

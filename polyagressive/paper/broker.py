@@ -134,8 +134,11 @@ class PaperBroker:
         h = market.hours_to_resolution()
         if h is not None and h < float(b.min_hours) and not hard:
             return f"resolve em {h * 60:.0f} min (mínimo {float(b.min_hours) * 60:.0f} min sem prova dura)"
-        if h is not None and h > float(b.max_days) * 24:
-            return f"resolve em {h / 24:.1f} dias (máximo {float(b.max_days):g} dias)"
+        from polyagressive.scanners.base import max_days_for
+
+        limit_days = max_days_for(market)
+        if h is not None and h > limit_days * 24:
+            return f"resolve em {h / 24:.1f} dias (máximo {limit_days:g} dias para {market.category})"
         return None
 
     # ------------------------------------------------------------ compra a mercado (taker)
