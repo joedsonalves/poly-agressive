@@ -214,6 +214,65 @@ def cmd_breaker(args) -> int:
     return 0
 
 
+def cmd_radar(args) -> int:
+    from polyagressive.catalog import Catalog
+    from polyagressive.paper.ledger import Ledger
+    from polyagressive.research import radar_view
+    from polyagressive.scanners import radar
+    from polyagressive.util import utcnow
+
+    cat = Catalog()
+    try:
+        if not args.no_refresh:
+            cat.refresh_series_markets(cat.priority_series())
+        rep = radar.run(cat, utcnow(), Ledger().state())
+    finally:
+        cat.close()
+    print(radar_view(rep, top=args.top))
+    return 0
+
+
+def cmd_news(args) -> int:
+    from polyagressive.research import news_view
+
+    print(news_view(" ".join(args.query), lang=args.lang, hours=args.hours, sources=args.sources, limit=args.limit))
+    return 0
+
+
+def cmd_weather(args) -> int:
+    from polyagressive.catalog import Catalog
+    from polyagressive.scanners.weather import event_report
+    from polyagressive.util import utcnow
+
+    cat = Catalog()
+    try:
+        print(event_report(cat, args.event, utcnow()))
+    finally:
+        cat.close()
+    return 0
+
+
+def cmd_odds(args) -> int:
+    from polyagressive.research import odds_view
+
+    print(odds_view(args.event))
+    return 0
+
+
+def cmd_macro(args) -> int:
+    from polyagressive.research import macro_view
+
+    print(macro_view())
+    return 0
+
+
+def cmd_poly(args) -> int:
+    from polyagressive.research import poly_view
+
+    print(poly_view(" ".join(args.query)))
+    return 0
+
+
 def cmd_pause(args) -> int:
     from polyagressive.config import paths
     from polyagressive.util import iso
@@ -327,6 +386,34 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("breaker", help="disjuntor de drawdown: status | reset")
     s.add_argument("action", choices=["status", "reset"])
     s.set_defaults(func=cmd_breaker)
+
+    s = sub.add_parser("radar", help="roda os scanners e mostra a fila de big shots")
+    s.add_argument("--top", type=int, default=30)
+    s.add_argument("--no-refresh", action="store_true", dest="no_refresh", help="não atualiza as séries prioritárias antes")
+    s.set_defaults(func=cmd_radar)
+
+    s = sub.add_parser("news", help="notícias (Google News, GDELT e NewsData) com data de cada item")
+    s.add_argument("query", nargs="+")
+    s.add_argument("--lang", choices=["en", "pt"], default="en")
+    s.add_argument("--hours", type=int, default=48)
+    s.add_argument("--sources", default="google,gdelt,newsdata", help="google,gdelt,newsdata")
+    s.add_argument("--limit", type=int, default=20)
+    s.set_defaults(func=cmd_news)
+
+    s = sub.add_parser("weather", help="nowcast de um evento de clima (observado + previsto por bucket)")
+    s.add_argument("event")
+    s.set_defaults(func=cmd_weather)
+
+    s = sub.add_parser("odds", help="odds de referência (sem margem) de um jogo do Kalshi")
+    s.add_argument("event")
+    s.set_defaults(func=cmd_odds)
+
+    s = sub.add_parser("macro", help="painel de macro Brasil: Selic, Focus do próximo Copom, IPCA e IPCA-15")
+    s.set_defaults(func=cmd_macro)
+
+    s = sub.add_parser("poly", help="busca o mesmo evento no Polymarket (só leitura)")
+    s.add_argument("query", nargs="+")
+    s.set_defaults(func=cmd_poly)
 
     s = sub.add_parser("pause", help="pausa o robô (o agendador segue acordando, mas não roda heartbeat)")
     s.add_argument("--reason", default="", help="motivo (fica no arquivo de pausa)")
