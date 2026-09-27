@@ -56,3 +56,25 @@ cada heartbeat). PRD em `docs/PRD.md`; o prompt que originou o projeto em `docs/
 - Nunca ler nem imprimir `.env`. As chaves (NewsData, The Odds API) são usadas só pelo código.
 - No heartbeat, o agente só usa `pa` (sem `pa ship`), leitura do repo, escrita em `brain/`, `config.toml` (só na
   revisão diária), WebSearch/WebFetch, o Chrome e subagentes.
+
+## Mapa do código
+
+- `polyagressive/apis/` — Kalshi (catálogo, eventos, book, negócios), notícias (Google News, GDELT, NewsData com
+  orçamento), Banco Central (Focus e SGS), clima (METAR, NWS, Open-Meteo), esportes (ESPN, The Odds API) e Polymarket só
+  leitura.
+- `polyagressive/catalog.py` — catálogo SQLite do Kalshi inteiro (varredura completa em segundo plano + séries
+  prioritárias); `models.py` — mercado normalizado com categoria interna (inclui `macro_br`).
+- `polyagressive/fees.py` / `decision.py` — taxas do Kalshi e a régua do big shot (mistura agente × mercado, ROI ≥ 50%,
+  edge e retorno esperado).
+- `polyagressive/paper/` — ledger, broker (taker com stake fixa, venda, ordens limitadas), simulação de ordens maker
+  contra os negócios públicos e liquidação; `risk.py` — stake, limites e disjuntor.
+- `polyagressive/scanners/` — radar de big shots: esportes, clima, macro Brasil, descoberta e a fila (`radar.py`).
+- `polyagressive/lab.py` — laboratório de calibração (toda estimativa do agente).
+- `polyagressive/engine.py` / `briefing.py` / `brain.py` / `report.py` / `research.py` — motor, briefing, cérebro,
+  performance e ferramentas de pesquisa.
+- `polyagressive/runner.py` — heartbeat completo e o agente headless (`claude -p`), com a regra de pelo menos uma ação.
+- `polyagressive/scheduler.py` — Agendador do Windows (pasta `\PolyAgressive`).
+- `polyagressive/dashboard/` — painel web local na porta 8788; `configedit.py` edita o `config.toml` preservando os
+  comentários.
+- `agent/heartbeat.md` — protocolo do agente; `agent/segunda_opiniao.md` — o subagente cego.
+- `brain/` — cofre Obsidian (memória de longo prazo); `docs/` — PRD, prompt e pesquisa.
