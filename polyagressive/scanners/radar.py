@@ -57,14 +57,45 @@ def recent_research(now: dt.datetime) -> dict[str, tuple[dt.datetime, float | No
     return out
 
 
+# Quanto eu confio na referência de cada scanner (casas afiadas > Focus > meu modelo simples de clima).
+RELIABILITY = {"sports": 1.0, "macro_br": 0.85, "weather": 0.6, "discovery": 1.0}
+
+
+def longshot_penalty(price: float) -> float:
+    """Contrato barato no Kalshi perde muito em média (viés favorito-zebra): só sobe na fila com motivo forte."""
+    if price < 0.10:
+        return 0.35
+    if price < 0.15:
+        return 0.7
+    return 1.0
+
+
 def score(c: Candidate) -> float:
     w = float(config.load().radar.weights.get(c.market.category, config.load().radar.weights.get("other", 0.7)))
     if c.ref_prob is not None:
         cost = c.price + c.fee
-        ev = c.ref_prob / cost - 1 if cost > 0 else 0.0
-        base = max(ev, 0.0) * (3.0 if c.evidence == "hard" else 1.0)
-        return w * (0.5 + base)
-    return w * c.score
+        ev = min(c.ref_prob / cost - 1 if cost > 0 else 0.0, 2.5)
+        if c.evidence == "hard":
+            return w * (3.0 + max(ev, 0.0))
+        return w * RELIABILITY.get(c.strategy, 0.8) * longshot_penalty(c.price) * (0.5 + max(ev, 0.0))
+    return w * longshot_penalty(c.price) * c.score
+
+
+def interleave(queue: list[Candidate]) -> list[Candidate]:
+    """Prova dura primeiro; depois uma rodada por categoria (na ordem do melhor score de cada uma), para o topo da
+    fila — o que o agente pesquisa a fundo — não ficar todo numa categoria só."""
+    hard = [c for c in queue if c.evidence == "hard"]
+    rest = [c for c in queue if c.evidence != "hard"]
+    groups: dict[str, list[Candidate]] = {}
+    for c in rest:
+        groups.setdefault(c.market.category, []).append(c)
+    order = sorted(groups, key=lambda k: -groups[k][0].score)
+    out = list(hard)
+    while any(groups.values()):
+        for k in order:
+            if groups[k]:
+                out.append(groups[k].pop(0))
+    return out
 
 
 def run(cat: Catalog, now: dt.datetime, state: LedgerState | None = None) -> RadarReport:
@@ -133,6 +164,7 @@ def run(cat: Catalog, now: dt.datetime, state: LedgerState | None = None) -> Rad
         rep.queue.append(c)
         if len(rep.queue) >= int(cfg.radar.queue_size):
             break
+    rep.queue = interleave(rep.queue)
     rep.stats = {"candidatos": len(cands), "frescos": len(fresh), "fila": len(rep.queue),
                  "pesquisados_recentemente": skipped_recent, "por_categoria": per_cat}
     return rep

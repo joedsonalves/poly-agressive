@@ -273,6 +273,74 @@ def cmd_poly(args) -> int:
     return 0
 
 
+def cmd_heartbeat(args) -> int:
+    from polyagressive import runner
+
+    agent = False if args.no_agent else (True if args.agent else None)
+    ship = False if args.no_ship else None
+    if args.run:
+        return runner.run_heartbeat(agent_flag=agent, ship_flag=ship)
+    child = (["--no-agent"] if args.no_agent else []) + (["--agent"] if args.agent else []) + (["--no-ship"] if args.no_ship else [])
+    return runner.launch(beat=args.beat, force=args.force, child_args=child)
+
+
+def cmd_engine(args) -> int:
+    from polyagressive.briefing import write_outputs
+    from polyagressive.engine import run_engine
+
+    rep = run_engine(execute=not args.dry)
+    print(write_outputs(rep))
+    return 0
+
+
+def cmd_status(args) -> int:
+    from polyagressive.views import status_view
+
+    print(status_view())
+    return 0
+
+
+def cmd_note(args) -> int:
+    from polyagressive.brain import create_market_note
+
+    m = _fresh(args.ticker)
+    path, created = create_market_note(m, m.yes_ask)
+    print(f"{'Criei' if created else 'Já existia'} a nota: {path}")
+    return 0
+
+
+def cmd_report(args) -> int:
+    from polyagressive.paper.ledger import Ledger
+    from polyagressive.portfolio import position_marks
+    from polyagressive.report import closed_table, performance_view
+
+    state = Ledger().state()
+    print(performance_view(state, position_marks(state)))
+    if state.closed:
+        print("\n## Operações encerradas\n" + closed_table(state))
+    return 0
+
+
+def cmd_schedule(args) -> int:
+    from polyagressive import scheduler
+    from polyagressive.config import paths
+
+    name = scheduler.DASH_TASK if args.dashboard else scheduler.HB_TASK
+    if args.action == "install":
+        if not args.dashboard and not paths.is_runtime and not args.here:
+            print("Este é o clone dev. O heartbeat deve apontar para o clone do robô (bot/). Use --here para forçar.")
+            return 2
+        created = scheduler.install_dashboard() if args.dashboard else scheduler.install_heartbeat()
+        print(f"Tarefa {created} instalada para {paths.root}.")
+    elif args.action == "remove":
+        print("Tarefa removida." if scheduler.remove(name) else "A tarefa não existia.")
+    elif args.action == "run":
+        print("Disparei a tarefa." if scheduler.run_now(name) else "Não consegui disparar (está instalada?).")
+    else:
+        print(f"{name}: {scheduler.status_line(name)}")
+    return 0
+
+
 def cmd_pause(args) -> int:
     from polyagressive.config import paths
     from polyagressive.util import iso
@@ -414,6 +482,35 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("poly", help="busca o mesmo evento no Polymarket (só leitura)")
     s.add_argument("query", nargs="+")
     s.set_defaults(func=cmd_poly)
+
+    s = sub.add_parser("heartbeat", help="heartbeat completo: git → motor → agente Claude → ship")
+    s.add_argument("--beat", action="store_true", help="modo do agendador: só roda se o intervalo venceu")
+    s.add_argument("--force", action="store_true", help="roda mesmo pausado")
+    s.add_argument("--no-agent", action="store_true", dest="no_agent", help="não chama o Claude")
+    s.add_argument("--agent", action="store_true", help="chama o Claude mesmo fora da regra")
+    s.add_argument("--no-ship", action="store_true", dest="no_ship", help="não faz commit/PR no fim")
+    s.add_argument("--run", action="store_true", help=argparse.SUPPRESS)  # processo filho do lançador
+    s.set_defaults(func=cmd_heartbeat)
+
+    s = sub.add_parser("engine", help="só a parte determinística do heartbeat e imprime o briefing")
+    s.add_argument("--dry", action="store_true", help="não executa liquidação, ordens nem saídas")
+    s.set_defaults(func=cmd_engine)
+
+    s = sub.add_parser("status", help="estado do robô: último/próximo heartbeat, agente, cota e agendador")
+    s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("note", help="cria a nota do evento no cérebro a partir do template")
+    s.add_argument("ticker", help="ticker de qualquer mercado do evento")
+    s.set_defaults(func=cmd_note)
+
+    s = sub.add_parser("report", help="performance por estratégia e categoria + operações encerradas")
+    s.set_defaults(func=cmd_report)
+
+    s = sub.add_parser("schedule", help="Agendador do Windows: install | remove | status | run")
+    s.add_argument("action", choices=["install", "remove", "status", "run"])
+    s.add_argument("--dashboard", action="store_true", help="a tarefa do dashboard (no logon) em vez da do heartbeat")
+    s.add_argument("--here", action="store_true", help="permite instalar o heartbeat no clone dev")
+    s.set_defaults(func=cmd_schedule)
 
     s = sub.add_parser("pause", help="pausa o robô (o agendador segue acordando, mas não roda heartbeat)")
     s.add_argument("--reason", default="", help="motivo (fica no arquivo de pausa)")

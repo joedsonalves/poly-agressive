@@ -75,6 +75,56 @@ def doctor_view() -> str:
     return "\n".join(lines)
 
 
+def status_view() -> str:
+    from polyagressive import runner
+    from polyagressive.state import load_state
+    from polyagressive.util import local_tz, usd
+
+    cfg = config.load()
+    st = load_state()
+    now = utcnow()
+    lines = [
+        "# Estado do Poly-Agressive",
+        f"- clone: {'ROBÔ (produção)' if paths.is_runtime else 'dev'} | modo {cfg.general.mode} | heartbeat a cada {cfg.schedule.heartbeat_minutes} min",
+        f"- pausado: {'SIM — ' + paths.pause_flag.read_text(encoding='utf-8') if paths.pause_flag.exists() else 'não'}",
+        f"- heartbeat rodando agora: {'sim' if runner.lock_active() else 'não'}",
+        f"- patrimônio no último motor: {usd(st.get('equity'))} | pico {usd(st.get('peak_equity'))}",
+    ]
+    last = parse_ts(st.get("last_heartbeat_start"))
+    if last:
+        t = st.get("last_heartbeat") or {}
+        lines.append(f"- último heartbeat: #{t.get('heartbeat', st.get('heartbeat', '?'))} em {fmt_local(last)} "
+                     f"({st.get('last_heartbeat_seconds', '?')}s) — ações do agente: {len(t.get('actions') or [])}"
+                     + (f" | ERRO: {t['error']}" if t.get("error") else ""))
+        nxt = runner.next_at(st)
+        lines.append(f"- próximo: {fmt_local(nxt)}" + (" (vencido; roda no próximo minuto)" if nxt and nxt <= now else ""))
+    else:
+        lines.append("- nenhum heartbeat rodou ainda")
+    a = cfg.agent
+    today = now.astimezone(local_tz()).date().isoformat()
+    lines.append(f"- agente: {'ligado' if a.enabled else 'desligado'} ({a.model}/{a.get('effort', '-')}, a cada {a.every_n_heartbeats} "
+                 f"heartbeat(s), janela {a.get('active_hours', '00-24')}) | execuções hoje: {(st.get('agent_runs') or {}).get(today, 0)}/{a.get('max_runs_per_day', '-')}")
+    backoff = parse_ts(st.get("agent_backoff_until"))
+    if backoff and backoff > now:
+        lines.append(f"- agente em espera: cota da assinatura volta às {fmt_local(backoff)}")
+    la = st.get("last_agent")
+    if la:
+        lines.append(f"- última execução do agente: {fmt_local(parse_ts(la.get('at')))} — {'ok' if la.get('ok') else 'FALHOU'} "
+                     f"em {la.get('seconds', '?')}s, {la.get('turns', '?')} turnos, ações: {', '.join(la.get('actions') or []) or 'nenhuma'}"
+                     + (f" | {la.get('error')}" if not la.get("ok") else ""))
+    for key, label in (("last_git_error", "último erro de git"), ("last_ship_error", "último erro de ship")):
+        if st.get(key):
+            lines.append(f"- {label}: {st[key]}")
+    try:
+        from polyagressive import scheduler
+
+        lines.append(f"- agendador (heartbeat): {scheduler.status_line()}")
+        lines.append(f"- agendador (dashboard): {scheduler.status_line(scheduler.DASH_TASK)}")
+    except Exception as exc:
+        lines.append(f"- agendador: indisponível ({exc})")
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------- mercado
 def _trades_summary(ticker: str) -> str:
     from polyagressive.apis import kalshi
