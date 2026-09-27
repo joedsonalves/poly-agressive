@@ -136,7 +136,7 @@ que achar com o mesmo método.
   vender tese quebrada).
 - Se o tempo estiver acabando: pare de pesquisar, garanta a ação e faça o diário.
 
-## 7. Playbooks por categoria (resumo; o detalhe está em `brain/02 - Playbooks/`)
+## 7. Playbooks por categoria (resumo; o detalhe está em `brain/01 - Estratégias/` e `brain/02 - Playbooks/`)
 
 - **Esportes (zebras)** — `pa odds <evento>`: casas sem margem (a zebra do Kalshi precisa estar mais barata que a das
   casas afiadas), depois escalação provável, lesões e desfalques (relatórios oficiais, jornalistas de cada time no X),
