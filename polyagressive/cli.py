@@ -341,6 +341,12 @@ def cmd_schedule(args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    from polyagressive.dashboard.server import serve
+
+    return serve(port=args.port, open_browser=args.open)
+
+
 def cmd_pause(args) -> int:
     from polyagressive.config import paths
     from polyagressive.util import iso
@@ -511,6 +517,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dashboard", action="store_true", help="a tarefa do dashboard (no logon) em vez da do heartbeat")
     s.add_argument("--here", action="store_true", help="permite instalar o heartbeat no clone dev")
     s.set_defaults(func=cmd_schedule)
+
+    s = sub.add_parser("dashboard", help="painel web local (http://127.0.0.1:8788)")
+    s.add_argument("--port", type=int, default=8788)
+    s.add_argument("--open", action="store_true", help="abre o navegador")
+    s.set_defaults(func=cmd_dashboard)
 
     s = sub.add_parser("pause", help="pausa o robô (o agendador segue acordando, mas não roda heartbeat)")
     s.add_argument("--reason", default="", help="motivo (fica no arquivo de pausa)")

@@ -102,6 +102,28 @@ def briefing_markdown(rep: HeartbeatReport) -> str:
     return "\n".join(out) + "\n"
 
 
+def save_radar(rep: HeartbeatReport) -> None:
+    """A fila do radar em JSON para o dashboard (data/, fora do git)."""
+    import json
+
+    from polyagressive.util import iso
+
+    rows = []
+    for c in rep.radar.queue:
+        m = c.market
+        rows.append({
+            "ticker": m.ticker, "event": m.event_ticker, "label": m.label, "category": m.category, "strategy": c.strategy,
+            "side": c.side, "price": c.price, "roi_win": round(c.roi_win, 4), "ref_prob": c.ref_prob, "ref_source": c.ref_source,
+            "edge_ref": round(c.edge_ref, 4) if c.edge_ref is not None else None, "score": round(c.score, 4),
+            "evidence": c.evidence, "maker": bool(c.details.get("maker")), "reason": c.reason,
+            "resolves_at": iso(m.resolves_at) if m.resolves_at else None, "url": m.url,
+        })
+    data = {"at": iso(rep.started), "heartbeat": rep.heartbeat, "stats": rep.radar.stats,
+            "scanners": [{"name": r.name, "candidates": len(r.candidates), "stats": r.stats, "errors": r.errors[:3]} for r in rep.radar.results],
+            "queue": rows}
+    (paths.data / "radar.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+
+
 def write_outputs(rep: HeartbeatReport) -> str:
     """Grava briefing (data/), painéis e diário (brain/). Devolvo o texto do briefing."""
     text = briefing_markdown(rep)
@@ -120,6 +142,7 @@ def write_outputs(rep: HeartbeatReport) -> str:
         from polyagressive.research import radar_view
 
         brain.write_panel("Radar", radar_view(rep.radar))
+        save_radar(rep)
     last = [f"# Último heartbeat: {rep.heartbeat} em {fmt_local(rep.started)}",
             f"Patrimônio {usd(rep.summary.equity)} ({pct(rep.summary.roi, sign=True)}) — detalhes em [[Portfólio]], [[Performance]] e [[Radar]].",
             "", "## Motor"]

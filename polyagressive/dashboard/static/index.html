@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pa-token" content="{{TOKEN}}">
+  <title>Poly-Agressive</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff6a3d'/%3E%3Cpath d='M9 23l7-14 7 14M11.5 18h9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">A</span>
+      <div>
+        <div class="brand-name">Poly-Agressive</div>
+        <div class="brand-sub"><span class="badge" id="mode-badge">PAPER</span> <span id="clone-label" class="muted"></span></div>
+      </div>
+    </div>
+    <div class="status-wrap">
+      <div id="status-pill" class="pill">carregando…</div>
+      <div id="status-sub" class="muted small"></div>
+    </div>
+    <div class="actions">
+      <button id="btn-pause" class="btn">Pausar</button>
+      <div class="split">
+        <button id="btn-hb" class="btn primary">Rodar heartbeat agora</button>
+        <select id="hb-agent" class="btn select" title="Chamar o agente Claude neste heartbeat?">
+          <option value="auto">agente: pela regra</option>
+          <option value="on">com agente</option>
+          <option value="off">sem agente</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Visão geral</button>
+    <button data-tab="positions">Posições</button>
+    <button data-tab="orders">Ordens</button>
+    <button data-tab="radar">Radar</button>
+    <button data-tab="strategies">Estratégias</button>
+    <button data-tab="agent">Agente</button>
+    <button data-tab="lab">Laboratório</button>
+    <button data-tab="briefing">Briefing</button>
+    <button data-tab="brain">Cérebro</button>
+    <button data-tab="config">Configuração</button>
+    <button data-tab="logs">Logs</button>
+  </nav>
+
+  <main>
+    <section class="tab active" id="tab-overview">
+      <div class="card hidden warnbox" id="card-breaker"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <div class="card-head"><h2>Patrimônio</h2><div class="muted small" id="chart-note"></div></div>
+        <div id="equity-chart" class="chart"></div>
+      </div>
+      <div class="grid3">
+        <div class="card" id="card-hb"></div>
+        <div class="card" id="card-agent"></div>
+        <div class="card" id="card-scheduler"></div>
+      </div>
+      <div class="card hidden" id="card-alerts"></div>
+    </section>
+
+    <section class="tab" id="tab-positions">
+      <div class="card"><div class="card-head"><h2>Posições abertas</h2><span class="muted small" id="pos-count"></span></div><div id="pos-open" class="table-wrap"></div></div>
+      <div class="card"><div class="card-head"><h2>Operações encerradas</h2><span class="muted small" id="closed-summary"></span></div><div id="pos-closed" class="table-wrap"></div></div>
+    </section>
+
+    <section class="tab" id="tab-orders">
+      <div class="card"><div class="card-head"><h2>Ordens limitadas pendentes (maker)</h2><span class="muted small">executam quando o fluxo público cruza o meu preço</span></div><div id="orders-open" class="table-wrap"></div></div>
+      <div class="card"><div class="card-head"><h2>Histórico de ordens</h2></div><div id="orders-log" class="table-wrap"></div></div>
+    </section>
+
+    <section class="tab" id="tab-radar">
+      <div class="card">
+        <div class="card-head"><h2>Radar de big shots</h2><span class="muted small" id="radar-at"></span></div>
+        <div id="radar-scanners" class="small muted" style="margin-bottom:10px"></div>
+        <div id="radar-queue" class="table-wrap"></div>
+        <p class="muted small">Ordem: prova dura primeiro, depois referência independente discordando do preço (esporte, clima, macro Brasil) e descoberta. O agente pesquisa a fundo os primeiros a cada heartbeat.</p>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-strategies">
+      <div class="card"><div class="card-head"><h2>Por estratégia</h2><span class="muted small">acerto × acerto implícito mostra se o big shot tem fundamento</span></div><div id="perf-strategy" class="table-wrap"></div></div>
+      <div class="card"><div class="card-head"><h2>Por categoria</h2></div><div id="perf-category" class="table-wrap"></div><p class="muted small" id="perf-criteria"></p></div>
+      <div class="card"><div class="card-head"><h2>Scanners</h2><span class="muted small">os interruptores mudam o config.toml e viram PR na hora</span></div><div id="scanner-switches"></div></div>
+    </section>
+
+    <section class="tab" id="tab-agent">
+      <div class="grid2">
+        <div class="card" id="agent-settings"></div>
+        <div class="card" id="agent-last"></div>
+      </div>
+      <div class="card"><div class="card-head"><h2>Execuções recentes</h2></div><div id="agent-history" class="table-wrap"></div></div>
+    </section>
+
+    <section class="tab" id="tab-lab">
+      <div class="card">
+        <div class="card-head"><h2>Calibração do agente × mercado</h2><span class="muted small" id="lab-summary"></span></div>
+        <div id="lab-table" class="table-wrap"></div>
+        <p class="muted small"><b>Habilidade</b> = 1 − Brier(prob usada) / Brier(mercado). Positiva: a mistura agente × mercado previu melhor que o preço. <b>Peso ótimo</b> é o <code>agent.model_weight</code> que teria minimizado o erro (aparece com ≥ 20 casos). Se o Brier <b>cego</b> for melhor que o do agente, ele está ancorando no preço.</p>
+      </div>
+      <div class="card"><div class="card-head"><h2>Últimas estimativas</h2></div><div id="lab-recent" class="table-wrap"></div></div>
+    </section>
+
+    <section class="tab" id="tab-briefing">
+      <div class="card"><div class="card-head"><h2>Briefing do último heartbeat</h2><span class="muted small" id="briefing-at"></span></div><div id="briefing" class="md"></div></div>
+    </section>
+
+    <section class="tab" id="tab-brain">
+      <div class="brain">
+        <aside class="card brain-list">
+          <div class="card-head"><h2>Cérebro</h2><a id="obsidian-link" class="btn small" href="#">Abrir no Obsidian</a></div>
+          <input id="brain-filter" class="input" placeholder="filtrar notas…">
+          <div id="brain-notes"></div>
+        </aside>
+        <div class="card brain-view">
+          <div class="card-head"><h2 id="note-title">Diário de hoje</h2><span class="muted small" id="note-file"></span></div>
+          <div id="note-body" class="md"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-config">
+      <div class="config-bar" id="config-bar">
+        <span id="config-dirty">Nenhuma alteração.</span>
+        <div>
+          <button class="btn" id="config-reset">Descartar</button>
+          <button class="btn primary" id="config-save" disabled>Salvar e enviar PR</button>
+        </div>
+      </div>
+      <div id="config-sections" class="config-grid"></div>
+    </section>
+
+    <section class="tab" id="tab-logs">
+      <div class="card">
+        <div class="card-head">
+          <h2>Log do heartbeat</h2>
+          <div class="row">
+            <input id="log-filter" class="input small" placeholder="filtrar…">
+            <label class="muted small"><input type="checkbox" id="log-auto" checked> atualizar sozinho</label>
+          </div>
+        </div>
+        <pre id="log-view" class="log"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
