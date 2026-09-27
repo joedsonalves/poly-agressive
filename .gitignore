@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Dados locais do robô (catálogo SQLite, cache, logs, briefings, laboratório)
+data/
+
+# Segredos: nunca vão pro git
+.env
+.env.*
+!.env.example
+
+# Obsidian: estado local da interface
+brain/.obsidian/workspace*.json
+brain/.obsidian/cache
+brain/.trash/
+
+# Painéis que o motor regenera a cada heartbeat (derivados do ledger; versionar geraria um PR por heartbeat)
+brain/07 - Painel/
+
+# Claude Code: configurações locais da máquina
+.claude/settings.local.json
+
+# Marcador que só existe no clone de produção (o robô)
+runtime.local
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
