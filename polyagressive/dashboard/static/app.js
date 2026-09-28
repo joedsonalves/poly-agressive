@@ -196,7 +196,7 @@ function renderChart(el, points, baseline) {
   const base = baseline != null ? `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(baseline)}" y2="${Y(baseline)}" style="stroke:var(--muted)" stroke-width="1"/>` : "";
   const labels = [x0, x1].map((t, k) => `<text x="${k ? W - P.r : P.l}" y="${H - 6}" text-anchor="${k ? "end" : "start"}" style="fill:var(--muted);font-size:11px">${esc(when(new Date(t).toISOString()))}</text>`).join("");
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? "#2fbf71" : "#f0616d"}" stop-opacity=".28"/><stop offset="1" stop-color="${up ? "#2fbf71" : "#f0616d"}" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color}" stop-opacity=".28"/><stop offset="1" style="stop-color:${color}" stop-opacity="0"/></linearGradient></defs>
     ${grid}${base}<path d="${area}" fill="url(#eqg)"/><path d="${line}" fill="none" style="stroke:${color}" stroke-width="2"/>
     <line id="eq-cursor" y1="${P.t}" y2="${H - P.b}" style="stroke:var(--muted)" stroke-width="1" visibility="hidden"/>${labels}</svg><div class="tip hidden"></div>`;
   const tip = $(".tip", el), cursor = $("#eq-cursor", el);
@@ -661,7 +661,14 @@ async function refresh() {
 }
 
 $$("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
-$("#btn-pause").onclick = () => act(() => api(OV?.paused ? "/api/resume" : "/api/pause", {}), OV?.paused ? "Robô retomado." : "Robô pausado.").then(refresh);
+// Sol/lua: troco entre claro e escuro e guardo a escolha neste navegador (sem escolha, sigo o sistema).
+$("#btn-theme").onclick = () => {
+  const root = document.documentElement;
+  const current = root.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  root.dataset.theme = current === "light" ? "dark" : "light";
+  try { localStorage.setItem("pa-theme", root.dataset.theme); } catch (e) {}
+};
+$("#btn-pause").onclick =() => act(() => api(OV?.paused ? "/api/resume" : "/api/pause", {}), OV?.paused ? "Robô retomado." : "Robô pausado.").then(refresh);
 $("#btn-hb").onclick = () => act(() => api("/api/heartbeat", { agent: $("#hb-agent").value })).then(() => setTimeout(refresh, 1500));
 $("#config-reset").onclick = () => loadConfig();
 $("#config-save").onclick = async () => {
