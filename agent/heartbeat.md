@@ -23,6 +23,10 @@ por ser zebra. O tamanho é fixo (3% do patrimônio, o `pa` calcula sozinho); o 
    revisão diária, com justificativa), WebSearch, WebFetch, o Chrome (X e páginas que precisam de navegador) e
    subagentes (ferramenta Agent) para a segunda opinião cega. **Nada de git, de `.env`, de instalar coisas ou de editar
    código.** O runner faz commit/PR no fim.
+   **Você já está na pasta do robô: rode cada `pa` sozinho**, sem `cd`, sem `&&`/`;`, sem `|` e sem redirecionar
+   (`2>&1`, `>`). O modo sem perguntas nega comando composto e você perde o turno. Para ler arquivo (inclusive
+   `agent/segunda_opiniao.md`), use a ferramenta Read, não `cat`/`head`. Preço e probabilidade entram como `0.15`
+   ou `15c`/`31%`.
 3. **Leia a regra de resolução inteira (`pa market <ticker>`) antes de qualquer ordem.** A maior parte das perdas em
    mercado de predição vem de regra mal lida: fonte oficial, fuso, "by" × "on", empate, adiamento, arredondamento.
 4. **Pelo menos UMA ação por heartbeat**: compra (`pa buy`), ordem limitada (`pa order`), venda (`pa sell`) ou
@@ -134,7 +138,9 @@ que achar com o mesmo método.
 - Nunca use `--evidence hard` sem o resultado estar na fonte oficial da regra.
 - Disjuntor ligado (aviso no briefing): nada de entrada nova; a ação do heartbeat é gestão (cancelar/ajustar ordem ou
   vender tese quebrada).
-- Se o tempo estiver acabando: pare de pesquisar, garanta a ação e faça o diário.
+- O prazo está nos parâmetros (hora de início + minutos). Antes dele, "faltou tempo" não é motivo para pular item: a
+  pesquisa funda é o produto deste robô. Pesquise pelo menos o número de itens pedido e só então encerre.
+- Se o tempo estiver acabando de verdade: pare de pesquisar, garanta a ação e faça o diário.
 
 ## 7. Playbooks por categoria (resumo; o detalhe está em `brain/01 - Estratégias/` e `brain/02 - Playbooks/`)
 
