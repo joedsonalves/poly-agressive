@@ -8,6 +8,21 @@ import sys
 from polyagressive.util import setup_console
 
 
+def fraction(text: str) -> float:
+    """Preço ou probabilidade como fração: aceito 0.15, 0,15, 15, 15c, 15¢ e 15% (o agente já mandou em centavos)."""
+    raw = str(text).strip().lower().replace(",", ".")
+    cents = raw.endswith(("c", "¢", "%"))
+    try:
+        value = float(raw.rstrip("c¢%").strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"valor inválido: {text!r} (use 0.15, 15c ou 15%)") from None
+    if cents or 1 < value < 100:
+        value /= 100
+    if not 0 <= value <= 1:
+        raise argparse.ArgumentTypeError(f"{text!r} fora de 0–1 (ou 0–100 em centavos/%)")
+    return value
+
+
 def cmd_doctor(args) -> int:
     from polyagressive.views import doctor_view
 
@@ -403,9 +418,9 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("ticker", help="ticker do mercado no Kalshi")
         s.add_argument("side", choices=["yes", "no", "YES", "NO"], help="lado que eu compro")
         if limit:
-            s.add_argument("--limit", type=float, required=True, help="preço limite (0,01–0,99) do lado")
-        s.add_argument("--prob", type=float, required=True, help="MINHA probabilidade deste lado (0–1)")
-        s.add_argument("--blind", type=float, help="probabilidade da segunda opinião cega (subagente sem preço)")
+            s.add_argument("--limit", type=fraction, required=True, help="preço limite do lado (0.15 ou 15c)")
+        s.add_argument("--prob", type=fraction, required=True, help="MINHA probabilidade deste lado (0.31 ou 31%%)")
+        s.add_argument("--blind", type=fraction, help="probabilidade da segunda opinião cega (subagente sem preço)")
         s.add_argument("--strategy", required=True, help="sports, weather, macro_br, research, …")
         s.add_argument("--thesis", required=True, help="tese curta e verificável (vai para o ledger)")
         s.add_argument("--evidence", choices=["normal", "hard"], default="normal",
@@ -413,7 +428,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("buy", help="compra a mercado (taker) com stake fixa, se passar na régua do big shot")
     trade_args(s)
-    s.add_argument("--max-price", type=float, dest="max_price", help="não pago acima disto")
+    s.add_argument("--max-price", type=fraction, dest="max_price", help="não pago acima disto")
     s.set_defaults(func=cmd_buy)
 
     s = sub.add_parser("order", help="ordem limitada (maker): compra só se o preço vier até o limite")
@@ -436,14 +451,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--shares", type=float)
     s.add_argument("--all", action="store_true")
     s.add_argument("--reason", required=True, help="por que estou saindo")
-    s.add_argument("--min-price", type=float, dest="min_price")
+    s.add_argument("--min-price", type=fraction, dest="min_price")
     s.set_defaults(func=cmd_sell)
 
     s = sub.add_parser("forecast", help="registra a estimativa de um mercado pesquisado e não operado")
     s.add_argument("ticker")
     s.add_argument("side", choices=["yes", "no", "YES", "NO"])
-    s.add_argument("--prob", type=float, required=True)
-    s.add_argument("--blind", type=float)
+    s.add_argument("--prob", type=fraction, required=True)
+    s.add_argument("--blind", type=fraction)
     s.add_argument("--note", default="", help="por que passei (edge pequeno, regra ambígua…)")
     s.set_defaults(func=cmd_forecast)
 
