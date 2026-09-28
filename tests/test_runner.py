@@ -11,6 +11,15 @@ def test_hora_de_volta_da_cota():
     assert got is not None and got > now
 
 
+def test_reconheco_todas_as_mensagens_de_cota():
+    for msg in ("You've hit your usage limit · resets 5pm", "You've hit your session limit · resets 7:20pm (America/Sao_Paulo)",
+                "You've hit your weekly limit", "Claude usage limit reached|1790550000"):
+        assert runner.LIMIT_RE.search(msg), msg
+    now = dt.datetime(2026, 9, 27, 19, 0, tzinfo=dt.timezone.utc)  # 16h em Brasília
+    got = runner.parse_reset("You've hit your session limit · resets 7:20pm (America/Sao_Paulo)", now)
+    assert got == dt.datetime(2026, 9, 27, 22, 20, tzinfo=dt.timezone.utc)
+
+
 def test_janela_ativa():
     noon_brt = dt.datetime(2026, 9, 27, 15, 0, tzinfo=dt.timezone.utc)  # 12h em Brasília
     assert runner.in_active_hours("00-24", noon_brt)

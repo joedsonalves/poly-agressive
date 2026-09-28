@@ -39,7 +39,9 @@ AGENT_DENIED = [
     "Bash(pa ship *)", "Bash(pa schedule *)", "Bash(pa pause *)", "Bash(pa resume *)", "Bash(pa breaker reset*)",
     "Bash(git *)", "Read(./.env)", "Read(./.env.*)", "Edit(./.env)", "Edit(./.env.*)",
 ]
-LIMIT_RE = re.compile(r"usage limit|limit reached|hit your (?:usage )?limit|out of (?:extra )?usage|limite de uso", re.I)
+# O Claude Code já mudou o texto algumas vezes ("usage limit", "session limit", "weekly limit"); aqui eu pego todos.
+LIMIT_RE = re.compile(r"(?:usage|session|weekly|opus) limit|limit reached|hit your (?:\w+ )?limit|out of (?:extra )?usage"
+                      r"|limite de uso", re.I)
 NUDGE = (
     "Você terminou este heartbeat sem nenhuma AÇÃO registrada (compra, ordem limitada, venda, ou ajuste/cancelamento "
     "de ordem). A regra do projeto exige pelo menos uma por heartbeat. Escolha agora a melhor oportunidade que você "
